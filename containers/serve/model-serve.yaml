@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  creationTimestamp: null
+  annotations:
+    event: "coecys"
+    kubernetes.io/change-cause: "Updated model to version v2"
+    version: "456"
+  labels:
+    app: model-serve
+  name: model-serve
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-serve
+  strategy: {}
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        app: model-serve
+    spec:
+      initContainers:
+      - name: download-model
+        image: ghcr.io/oras-project/oras:v1.3.0
+        command: ['oras', 'pull','--plain-http', '-o', '/app/model',"zot:5000/coecys/model:v2"]
+        volumeMounts:
+        - mountPath: /app/model
+          name: model-volume
+      containers:
+      - image: sergioarmgpl/model_serve:coecys2025
+        name: model-serve
+        volumeMounts:
+        - mountPath: /app/model
+          name: model-volume
+        resources: {}
+      volumes:
+      - name: model-volume
+        emptyDir:
+          sizeLimit: 10Mi
+status: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: null
+  labels:
+    app: model-serve
+  name: model-serve
+spec:
+  ports:
+  - port: 6000
+    protocol: TCP
+    targetPort: 6000
+  selector:
+    app: model-serve
+  type: ClusterIP
+status:
+  loadBalancer: {}
